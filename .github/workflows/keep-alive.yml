@@ -1,0 +1,30 @@
+# Garde la base en ligne éveillée : Supabase met en pause un projet gratuit qui ne reçoit aucune requête
+# pendant une semaine (la connexion Google et la synchro tombent alors en panne).
+# Tous les 3 jours, une petite lecture sur la base, avec la clé publique (secrets du dépôt).
+name: Base en ligne éveillée
+
+on:
+  schedule:
+    - cron: '17 6 */3 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Petite requête sur la base
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_KEY" ]; then echo "secrets absents"; exit 1; fi
+          # Réponse attendue : 200 ou 401 (lecture refusée sans connexion). Les deux réveillent la base.
+          # 000 ou 5xx : la base ne répond pas (projet en pause) et la tâche échoue, ce qui envoie un e-mail de GitHub.
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 \
+            -H "apikey: $SUPABASE_KEY" -H "Authorization: Bearer $SUPABASE_KEY" \
+            "$SUPABASE_URL/rest/v1/tt_items?select=key&limit=1")
+          echo "réponse de la base : $code"
+          case "$code" in 2*|4*) exit 0 ;; *) exit 1 ;; esac

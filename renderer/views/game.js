@@ -158,7 +158,8 @@ export async function render(root, ctx) {
   window.addEventListener('keyup', onKeyUp);
 
   // Commandes tactiles (iPhone, iPad) : croix pour marcher, bouton « Parler » à côté d'un habitant.
-  const touch = window.matchMedia('(pointer: coarse)').matches;
+  // « any-pointer » : un iPad avec clavier-trackpad garde la croix (son pointeur principal devient « fin »).
+  const touch = window.matchMedia('(any-pointer: coarse)').matches || navigator.maxTouchPoints > 0;
   let actBtn = null;
   if (touch) {
     const pad = h('div', { class: 'touchpad' });

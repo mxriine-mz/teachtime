@@ -144,6 +144,21 @@ async function run({ app, ensureWindow, getState, shouldLock, tick, config, stor
     }
     check('aucun écran n\'affiche « [object … ] », « null » ou « undefined »', garbled.length === 0, garbled.join(', '));
 
+    // Remise à zéro des points : l'item « pointsReset » fait oublier les gains d'avant, sans rien effacer.
+    const rz = await js(`(async () => {
+      const before = (await window.api.getState()).points;
+      await window.api.setItem('pointsReset', { at: Date.now() });
+      const zero = await window.api.getState();
+      const st0 = await window.api.stats();
+      await window.api.addPoints('grammar', 20, 'reset-test');
+      const after = (await window.api.getState()).points;
+      await window.api.delItem('pointsReset');
+      const back = (await window.api.getState()).points;
+      return { before, zero: zero.points, streak: zero.streak, total0: Object.values(st0.byDay).reduce((a, b) => a + b, 0), after, back };
+    })()`);
+    check('remise à zéro : points, série et total à 0, les nouveaux points comptent, rien n\'est effacé',
+      rz.before > 0 && rz.zero === 0 && rz.streak === 0 && rz.total0 === 0 && rz.after === 20 && rz.back === rz.before + 20, JSON.stringify(rz));
+
     // Statut Discord : un faux Discord sur un tube nommé, qui répond comme le vrai et note ce qu'il reçoit.
     if (discord) {
       const net = require('net');

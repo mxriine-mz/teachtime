@@ -55,7 +55,11 @@ function allEvents() {
   const m = new Map();
   for (const e of remote.events) m.set(e.id, e);
   for (const e of own.events) m.set(e.id, e);
-  return [...m.values()];
+  // Remise à zéro des points (item « pointsReset », comme sur le PC) : les gains d'avant ne comptent plus.
+  const r = getItem('pointsReset');
+  const since = r && Number(r.at) > 0 ? Number(r.at) : 0;
+  const all = [...m.values()];
+  return since ? all.filter((e) => (e.t || 0) >= since) : all;
 }
 function mergedItem(key) {
   const a = own.items[key];
